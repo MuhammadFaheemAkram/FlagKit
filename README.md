@@ -2,7 +2,9 @@
 
 FlagKit is a production-inspired Android feature flag SDK built as a reusable library. It is a learning-focused implementation of the core ideas behind remote configuration platforms: typed flags, offline-first evaluation, deterministic rollouts, user targeting, observable state, and safe runtime controls.
 
-The repository is being delivered in six verified phases. **Phase 5 is complete:** FlagKit now includes live SDK diagnostics, network-aware refresh scheduling, usage statistics, management actions, and a functional Compose debug dashboard.
+The six-phase implementation is complete. FlagKit includes typed evaluation, Room persistence, fake remote configuration, deterministic rollouts, contextual targeting, network-aware refresh, live diagnostics, a Compose sample, comprehensive tests, and GitHub CI.
+
+> **Project status:** architecture showcase / pre-1.0. The bundled backend, API key, and network monitor are fakes. See [Production gaps](#production-gaps) before adapting this project for a real service.
 
 ## Why feature flags?
 
@@ -15,6 +17,13 @@ Feature flags decouple deployment from release. They let teams ship dormant code
 - `docs` — architecture notes and phase-by-phase learning summaries.
 
 The sample depends on `:flagkit`; the SDK never depends on the sample.
+
+## Requirements
+
+- Android API 24 or newer
+- JDK 17 or newer for development
+- Android SDK platform 36.1 to build this repository
+- An Android device or emulator for Room, SDK, and Compose instrumentation tests
 
 ## Installation
 
@@ -87,7 +96,19 @@ FlagKit exposes:
 - `FeatureFlag`, `FlagType`, `FlagSource`, and validated `FlagKitConfig` models
 - `EvaluationContext` and `TargetingRule` contextual evaluation models
 
-## Architecture direction
+## Feature types
+
+| Type | Example | Accessor |
+| --- | --- | --- |
+| Boolean | `new_home_screen = true` | `isEnabled` |
+| String | `home_theme = modern` | `getString` |
+| Int | `feed_page_size = 30` | `getInt` |
+| Double | `discount_percentage = 15.5` | `getDouble` |
+| JSON | `home_config = {...}` | `getValue` |
+
+JSON values are exposed as serialized `FeatureFlag` values so host applications can choose their own parser and schema.
+
+## Architecture
 
 ```text
 Host application
@@ -103,6 +124,8 @@ Typed evaluation + offline-first repository
 ```
 
 The public API is kept separate from implementation details so storage and network components can evolve without forcing host applications to change.
+
+See [Architecture](docs/ARCHITECTURE.md) for module boundaries, lifecycle, concurrency, persistence, refresh, evaluation, and extension points. [SDK Design](docs/SDK_DESIGN.md) documents the public contract and compatibility philosophy.
 
 ## Storage and cache policy
 
@@ -162,7 +185,7 @@ Refresh follows an atomic pipeline:
 fetch DTOs → validate keys → map and timestamp → replace Room cache → publish Flow update
 ```
 
-If fetching, validation, or mapping fails, the cache is not replaced. Existing flags continue to drive runtime behavior and `refreshState` becomes `Failed`, including whether cached flags remain available. Expired cached values are still served offline in this phase; callers always retain their explicit defaults as the final fallback.
+If fetching, validation, or mapping fails, the cache is not replaced. Existing flags continue to drive runtime behavior and `refreshState` becomes `Failed`, including whether cached flags remain available. Expired cached values are still served offline; callers always retain their explicit defaults as the final fallback.
 
 ```kotlin
 lifecycleScope.launch {
@@ -216,6 +239,24 @@ lifecycleScope.launch {
 ./gradlew :sample-app:connectedDebugAndroidTest
 ```
 
+CI runs lint, both builds, 42 JVM tests, 12 SDK/Room instrumentation tests, and the Compose dashboard test. See [Testing](docs/TESTING.md) for the test pyramid and full local quality gate.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [SDK design](docs/SDK_DESIGN.md)
+- [Feature flags](docs/FEATURE_FLAGS.md)
+- [Percentage rollouts](docs/ROLLOUTS.md)
+- [User targeting](docs/TARGETING.md)
+- [Cache policy](docs/CACHE_POLICY.md)
+- [Testing](docs/TESTING.md)
+- [Roadmap](docs/ROADMAP.md)
+- Phase learning summaries: [1](docs/PHASE_1_SUMMARY.md), [2](docs/PHASE_2_SUMMARY.md), [3](docs/PHASE_3_SUMMARY.md), [4](docs/PHASE_4_SUMMARY.md), [5](docs/PHASE_5_SUMMARY.md), [6](docs/PHASE_6_SUMMARY.md)
+
+## Production gaps
+
+Before production use, replace the fake backend and network monitor, authenticate requests, enforce TLS and response integrity, define key rotation, review targeting identifiers for privacy, add process-independent scheduling if required, and publish a versioned artifact. `debugMode` is a reserved configuration seam; the current dashboard is explicitly integrated by the sample application.
+
 ## Roadmap
 
 1. SDK foundation — complete
@@ -223,10 +264,14 @@ lifecycleScope.launch {
 3. Remote configuration and offline-first refresh — complete
 4. Deterministic rollouts and targeting — complete
 5. Debug dashboard, network state, and management tools — complete
-6. Complete open-source documentation and CI
+6. Complete open-source documentation and CI — complete
 
-See [Phase 5 Summary](docs/PHASE_5_SUMMARY.md) for implementation and learning notes.
+See [Phase 6 Summary](docs/PHASE_6_SUMMARY.md) for the final repository-readiness work and [Roadmap](docs/ROADMAP.md) for future production capabilities.
+
+## Contributing and security
+
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) before opening a pull request. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
-An open-source license will be added with the Phase 6 repository-readiness work.
+FlagKit is available under the [Apache License 2.0](LICENSE).

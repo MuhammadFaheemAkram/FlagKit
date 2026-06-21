@@ -1,0 +1,68 @@
+name: Bug report
+description: Report reproducible incorrect SDK or sample behavior.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for helping make FlagKit more reliable. Remove secrets and personal data from all reports.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Pre-flight checks
+      options:
+        - label: I searched existing issues for this problem.
+          required: true
+        - label: I can reproduce this on the latest main branch or release.
+          required: true
+  - type: input
+    id: version
+    attributes:
+      label: FlagKit version or commit
+      placeholder: v0.1.0 or commit SHA
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Android environment
+      description: Include API level, device or emulator, JDK, and Android Gradle Plugin when relevant.
+      placeholder: Pixel 7 emulator, API 35, JDK 17
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Problem
+      description: What happened, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Provide the smallest safe code sample and exact steps that reproduce the issue.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Paste sanitized logs or attach screenshots. Do not include API keys or user data.
+      render: shell
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Public API / evaluation
+        - Cache / Room
+        - Remote refresh
+        - Rollouts / targeting
+        - Network / scheduler
+        - Dashboard / sample app
+        - Build / documentation
+        - Other
+    validations:
+      required: true
