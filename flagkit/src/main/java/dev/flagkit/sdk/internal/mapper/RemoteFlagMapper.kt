@@ -12,5 +12,7 @@ internal fun FlagDto.toFeatureFlag(lastUpdated: Long): FeatureFlag {
         type = type,
         source = FlagSource.REMOTE,
         lastUpdated = lastUpdated,
+        rolloutPercentage = rolloutPercentage,
+        targetingRules = targetingRules,
     )
 }

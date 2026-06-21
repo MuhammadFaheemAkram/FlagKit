@@ -5,6 +5,7 @@ import dev.flagkit.sdk.api.FlagKitConfig
 import dev.flagkit.sdk.internal.evaluation.FlagEvaluator
 import dev.flagkit.sdk.internal.runtime.FlagKitRuntime
 import dev.flagkit.sdk.model.CacheStatus
+import dev.flagkit.sdk.model.EvaluationContext
 import dev.flagkit.sdk.model.FeatureFlag
 import dev.flagkit.sdk.model.RefreshState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,7 +38,7 @@ public object FlagKit {
     @get:JvmStatic
     public val refreshState: StateFlow<RefreshState> = mutableRefreshState.asStateFlow()
 
-    private val evaluator = FlagEvaluator { flagIndex }
+    private val evaluator = FlagEvaluator(flagsProvider = { flagIndex })
 
     @JvmStatic
     @Synchronized
@@ -62,6 +63,24 @@ public object FlagKit {
     @JvmStatic
     public fun isEnabled(key: String, defaultValue: Boolean = false): Boolean =
         evaluator.isEnabled(key, defaultValue)
+
+    @JvmStatic
+    public fun isEnabled(
+        key: String,
+        userId: String,
+        defaultValue: Boolean = false,
+    ): Boolean = evaluator.isEnabled(
+        key = key,
+        context = EvaluationContext(userId = userId),
+        defaultValue = defaultValue,
+    )
+
+    @JvmStatic
+    public fun isEnabled(
+        key: String,
+        context: EvaluationContext,
+        defaultValue: Boolean = false,
+    ): Boolean = evaluator.isEnabled(key, context, defaultValue)
 
     @JvmStatic
     public fun getString(key: String, defaultValue: String): String =

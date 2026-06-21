@@ -1,6 +1,9 @@
 package dev.flagkit.sdk.internal.network
 
 import dev.flagkit.sdk.model.FlagType
+import dev.flagkit.sdk.model.TargetAttribute
+import dev.flagkit.sdk.model.TargetingOperator
+import dev.flagkit.sdk.model.TargetingRule
 import java.io.IOException
 import kotlinx.coroutines.delay
 
@@ -27,7 +30,40 @@ internal class FakeRemoteConfigApi(
 
         val DEFAULT_FLAGS: List<FlagDto> = listOf(
             FlagDto("new_home_screen", "true", FlagType.BOOLEAN),
-            FlagDto("new_checkout", "false", FlagType.BOOLEAN),
+            FlagDto(
+                key = "new_checkout",
+                value = "true",
+                type = FlagType.BOOLEAN,
+                rolloutPercentage = 25,
+            ),
+            FlagDto(
+                key = "pk_home_banner",
+                value = "true",
+                type = FlagType.BOOLEAN,
+                targetingRules = listOf(
+                    TargetingRule(TargetAttribute.COUNTRY, TargetingOperator.EQUALS, "PK"),
+                ),
+            ),
+            FlagDto(
+                key = "version_two_feed",
+                value = "true",
+                type = FlagType.BOOLEAN,
+                targetingRules = listOf(
+                    TargetingRule(
+                        TargetAttribute.APP_VERSION,
+                        TargetingOperator.VERSION_GREATER_THAN_OR_EQUAL,
+                        "2.0",
+                    ),
+                ),
+            ),
+            FlagDto(
+                key = "suffix_experiment",
+                value = "true",
+                type = FlagType.BOOLEAN,
+                targetingRules = listOf(
+                    TargetingRule(TargetAttribute.USER_ID, TargetingOperator.ENDS_WITH, "5"),
+                ),
+            ),
             FlagDto("home_theme", "modern", FlagType.STRING),
             FlagDto("feed_page_size", "30", FlagType.INT),
             FlagDto("discount_percentage", "15.5", FlagType.DOUBLE),

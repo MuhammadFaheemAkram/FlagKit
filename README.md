@@ -2,7 +2,7 @@
 
 FlagKit is a production-inspired Android feature flag SDK built as a reusable library. It is a learning-focused implementation of the core ideas behind remote configuration platforms: typed flags, offline-first evaluation, deterministic rollouts, user targeting, observable state, and safe runtime controls.
 
-The repository is being delivered in six verified phases. **Phase 3 is complete:** FlagKit now loads cached values from Room, refreshes from a replaceable fake remote API, evaluates typed flags, publishes runtime state with `StateFlow`, and retains cached behavior when refresh fails.
+The repository is being delivered in six verified phases. **Phase 4 is complete:** FlagKit now combines offline-first typed flags with deterministic percentage rollouts and contextual targeting by country, app version, and user ID suffix.
 
 ## Why feature flags?
 
@@ -35,6 +35,7 @@ Initialize once from the host application's `Application` or startup path:
 ```kotlin
 import dev.flagkit.sdk.FlagKit
 import dev.flagkit.sdk.api.FlagKitConfig
+import dev.flagkit.sdk.model.EvaluationContext
 
 FlagKit.initialize(
     context = applicationContext,
@@ -54,6 +55,20 @@ val discount = FlagKit.getDouble("discount_percentage", defaultValue = 0.0)
 
 // Non-blocking. Observe refreshState for completion or failure.
 FlagKit.refresh()
+
+val checkoutEnabled = FlagKit.isEnabled(
+    key = "new_checkout",
+    userId = "user123",
+)
+
+val pkExperience = FlagKit.isEnabled(
+    key = "pk_home_banner",
+    context = EvaluationContext(
+        userId = "user123",
+        country = "PK",
+        appVersion = "2.1",
+    ),
+)
 ```
 
 Initialization starts cache observation immediately. If the cache is empty, stale, or expired, FlagKit also schedules a remote refresh. Typed accessors return caller defaults while no valid value is available, so startup and network failures remain safe.
@@ -69,6 +84,7 @@ FlagKit exposes:
 - `refresh()`, `clearCache()`, and `shutdown()` lifecycle operations
 - `flags`, `cacheStatus`, and `refreshState` observable `StateFlow` values
 - `FeatureFlag`, `FlagType`, `FlagSource`, and validated `FlagKitConfig` models
+- `EvaluationContext` and `TargetingRule` contextual evaluation models
 
 ## Architecture direction
 
@@ -99,6 +115,41 @@ Cache age is evaluated from the oldest stored flag:
 - `EMPTY` — no cached configuration exists.
 
 The repository exposes Room changes as `Flow`; the public facade publishes stable `StateFlow` snapshots for host applications.
+
+## Percentage rollouts
+
+Boolean flags can include a rollout percentage from 0 to 100. FlagKit hashes `flagKey:userId` with SHA-256 and maps the result into 10,000 buckets. Membership is deterministic: the same user and flag always produce the same result across sessions and devices, while including the flag key prevents unrelated experiments from sharing a cohort.
+
+```kotlin
+FlagKit.isEnabled(
+    key = "new_checkout", // configured for a 25% rollout
+    userId = "user123",
+)
+```
+
+The same algorithm supports 10%, 25%, 50%, 100%, or any integer percentage. A user ID is required for rollout-constrained flags; without it, the caller's default is returned.
+
+## User targeting
+
+Targeting rules are combined with AND semantics. Missing context fails closed to the caller default.
+
+Supported rules include:
+
+- Country equality, case-insensitive (`Country = PK`).
+- Dotted numeric app-version comparison (`AppVersion >= 2.0`).
+- Case-sensitive user-ID suffix (`UserId suffix = 5`).
+
+```kotlin
+val context = EvaluationContext(
+    userId = "customer125",
+    country = "PK",
+    appVersion = "2.3.1",
+)
+
+val enabled = FlagKit.isEnabled("targeted_experience", context)
+```
+
+When a flag has both targeting and rollout configuration, every targeting rule must match and the user must also fall inside the rollout cohort.
 
 ## Remote refresh and offline behavior
 
@@ -133,11 +184,11 @@ lifecycleScope.launch {
 1. SDK foundation — complete
 2. Persistent storage and cache policy — complete
 3. Remote configuration and offline-first refresh — complete
-4. Deterministic rollouts and targeting
+4. Deterministic rollouts and targeting — complete
 5. Debug dashboard, network state, and management tools
 6. Complete open-source documentation and CI
 
-See [Phase 3 Summary](docs/PHASE_3_SUMMARY.md) for implementation and learning notes.
+See [Phase 4 Summary](docs/PHASE_4_SUMMARY.md) for implementation and learning notes.
 
 ## License
 

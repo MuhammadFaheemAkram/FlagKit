@@ -11,6 +11,9 @@ import dev.flagkit.sdk.model.CacheStatus
 import dev.flagkit.sdk.model.FeatureFlag
 import dev.flagkit.sdk.model.FlagSource
 import dev.flagkit.sdk.model.FlagType
+import dev.flagkit.sdk.model.TargetAttribute
+import dev.flagkit.sdk.model.TargetingOperator
+import dev.flagkit.sdk.model.TargetingRule
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -65,6 +68,23 @@ class RoomFlagCacheTest {
             assertEquals(CacheStatus.FRESH, awaitItem())
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun persistsRolloutAndOrderedTargetingMetadata() = runTest {
+        val rules = listOf(
+            TargetingRule(TargetAttribute.COUNTRY, TargetingOperator.EQUALS, "PK"),
+            TargetingRule(TargetAttribute.USER_ID, TargetingOperator.ENDS_WITH, "5"),
+        )
+        val flag = featureFlag(updatedAt = 9_500).copy(
+            rolloutPercentage = 25,
+            targetingRules = rules,
+        )
+
+        cache.replaceAll(listOf(flag))
+
+        assertEquals(flag, cache.getFlag(flag.key))
+        assertEquals(rules, cache.getFlag(flag.key)?.targetingRules)
     }
 
     private fun featureFlag(updatedAt: Long): FeatureFlag = FeatureFlag(

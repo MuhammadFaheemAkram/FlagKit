@@ -38,6 +38,8 @@ internal fun DebugDashboardPlaceholder() {
             Text("Interactive cache, refresh, and flag diagnostics arrive in Phase 5.")
             DashboardRow("SDK", if (FlagKit.isInitialized()) "Initialized" else "Stopped")
             DashboardRow("Flags", flags.size.toString())
+            DashboardRow("Rollouts", flags.count { it.rolloutPercentage != null }.toString())
+            DashboardRow("Target rules", flags.sumOf { it.targetingRules.size }.toString())
             DashboardRow("Cache", cacheStatus.name)
             DashboardRow("Refresh", refreshState.label())
         }

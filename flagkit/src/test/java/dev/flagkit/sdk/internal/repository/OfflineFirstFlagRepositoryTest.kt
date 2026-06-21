@@ -10,6 +10,9 @@ import dev.flagkit.sdk.model.FeatureFlag
 import dev.flagkit.sdk.model.FlagSource
 import dev.flagkit.sdk.model.FlagType
 import dev.flagkit.sdk.model.RefreshState
+import dev.flagkit.sdk.model.TargetAttribute
+import dev.flagkit.sdk.model.TargetingOperator
+import dev.flagkit.sdk.model.TargetingRule
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -44,7 +47,21 @@ class OfflineFirstFlagRepositoryTest {
         val gate = CompletableDeferred<Unit>()
         coEvery { remoteConfigApi.fetchFlags() } coAnswers {
             gate.await()
-            listOf(FlagDto("new_home", "true", FlagType.BOOLEAN))
+            listOf(
+                FlagDto(
+                    key = "new_home",
+                    value = "true",
+                    type = FlagType.BOOLEAN,
+                    rolloutPercentage = 25,
+                    targetingRules = listOf(
+                        TargetingRule(
+                            TargetAttribute.COUNTRY,
+                            TargetingOperator.EQUALS,
+                            "PK",
+                        ),
+                    ),
+                ),
+            )
         }
         val cache = InMemoryFlagCache()
         val repository = repository(cache)
@@ -59,7 +76,18 @@ class OfflineFirstFlagRepositoryTest {
             assertEquals(RefreshState.Succeeded(flagCount = 1, completedAt = 5_000L), awaitItem())
             assertTrue(result.await().isSuccess)
             assertEquals(
-                listOf(featureFlag("new_home", "true", FlagSource.REMOTE, updatedAt = 5_000L)),
+                listOf(
+                    featureFlag("new_home", "true", FlagSource.REMOTE, updatedAt = 5_000L).copy(
+                        rolloutPercentage = 25,
+                        targetingRules = listOf(
+                            TargetingRule(
+                                TargetAttribute.COUNTRY,
+                                TargetingOperator.EQUALS,
+                                "PK",
+                            ),
+                        ),
+                    ),
+                ),
                 cache.getFlags(),
             )
             assertEquals(1, cache.replaceCount)

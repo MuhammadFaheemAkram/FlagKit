@@ -3,6 +3,7 @@ package dev.flagkit.sdk.internal.cache
 import dev.flagkit.sdk.internal.database.FlagDao
 import dev.flagkit.sdk.internal.mapper.toEntity
 import dev.flagkit.sdk.internal.mapper.toModel
+import dev.flagkit.sdk.internal.mapper.toTargetingRuleEntities
 import dev.flagkit.sdk.internal.util.SystemTimeProvider
 import dev.flagkit.sdk.internal.util.TimeProvider
 import dev.flagkit.sdk.model.CacheStatus
@@ -16,7 +17,7 @@ internal class RoomFlagCache(
     private val cachePolicy: CachePolicy,
     private val timeProvider: TimeProvider = SystemTimeProvider,
 ) : FlagCache {
-    private val entities = flagDao.observeAll()
+    private val entities = flagDao.observeAllWithRules()
 
     override val flags: Flow<List<FeatureFlag>> = entities
         .map { storedFlags -> storedFlags.map { it.toModel() } }
@@ -29,16 +30,19 @@ internal class RoomFlagCache(
         .distinctUntilChanged()
 
     override suspend fun getFlag(key: String): FeatureFlag? =
-        flagDao.getByKey(key)?.toModel()
+        flagDao.getByKeyWithRules(key)?.toModel()
 
     override suspend fun getFlags(): List<FeatureFlag> =
-        flagDao.getAll().map { it.toModel() }
+        flagDao.getAllWithRules().map { it.toModel() }
 
     override suspend fun getStatus(): CacheStatus =
         cachePolicy.evaluate(getFlags(), timeProvider.currentTimeMillis())
 
     override suspend fun replaceAll(flags: List<FeatureFlag>) {
-        flagDao.replaceAll(flags.map { it.toEntity() })
+        flagDao.replaceAll(
+            flags = flags.map { it.toEntity() },
+            rules = flags.flatMap { it.toTargetingRuleEntities() },
+        )
     }
 
     override suspend fun clear() {

@@ -1,8 +1,12 @@
 package dev.flagkit.sdk.internal.evaluation
 
 import dev.flagkit.sdk.model.FeatureFlag
+import dev.flagkit.sdk.model.EvaluationContext
 import dev.flagkit.sdk.model.FlagSource
 import dev.flagkit.sdk.model.FlagType
+import dev.flagkit.sdk.model.TargetAttribute
+import dev.flagkit.sdk.model.TargetingOperator
+import dev.flagkit.sdk.model.TargetingRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -11,7 +15,7 @@ import org.junit.Test
 
 class FlagEvaluatorTest {
     private val flags = mutableMapOf<String, FeatureFlag>()
-    private val evaluator = FlagEvaluator { flags }
+    private val evaluator = FlagEvaluator(flagsProvider = { flags })
 
     @Test
     fun `evaluates all supported scalar types`() {
@@ -59,6 +63,32 @@ class FlagEvaluatorTest {
 
         assertEquals(flag, evaluator.getValue("home_config"))
         assertNull(evaluator.getValue("missing"))
+    }
+
+    @Test
+    fun `contextual boolean evaluation applies targeting`() {
+        val targetedFlag = flag("pk_home", "true", FlagType.BOOLEAN).copy(
+            targetingRules = listOf(
+                TargetingRule(TargetAttribute.COUNTRY, TargetingOperator.EQUALS, "PK"),
+            ),
+        )
+        flags[targetedFlag.key] = targetedFlag
+
+        assertTrue(
+            evaluator.isEnabled(
+                "pk_home",
+                EvaluationContext(country = "PK"),
+                defaultValue = false,
+            ),
+        )
+        assertFalse(
+            evaluator.isEnabled(
+                "pk_home",
+                EvaluationContext(country = "US"),
+                defaultValue = false,
+            ),
+        )
+        assertFalse(evaluator.isEnabled("pk_home", defaultValue = false))
     }
 
     private fun flag(key: String, value: String, type: FlagType): FeatureFlag = FeatureFlag(

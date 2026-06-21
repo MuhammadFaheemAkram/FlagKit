@@ -2,12 +2,24 @@ package dev.flagkit.sdk.internal.evaluation
 
 import dev.flagkit.sdk.model.FeatureFlag
 import dev.flagkit.sdk.model.FlagType
+import dev.flagkit.sdk.model.EvaluationContext
 
 internal class FlagEvaluator(
     private val flagsProvider: () -> Map<String, FeatureFlag>,
+    private val evaluationEngine: FlagEvaluationEngine = FlagEvaluationEngine(),
 ) {
     fun isEnabled(key: String, defaultValue: Boolean): Boolean =
-        typedFlag(key, FlagType.BOOLEAN)?.value?.toBooleanStrictOrNull() ?: defaultValue
+        isEnabled(key, context = null, defaultValue = defaultValue)
+
+    fun isEnabled(
+        key: String,
+        context: EvaluationContext?,
+        defaultValue: Boolean,
+    ): Boolean {
+        val flag = typedFlag(key, FlagType.BOOLEAN) ?: return defaultValue
+        val value = flag.value.toBooleanStrictOrNull() ?: return defaultValue
+        return if (evaluationEngine.isEligible(flag, context)) value else defaultValue
+    }
 
     fun getString(key: String, defaultValue: String): String =
         typedFlag(key, FlagType.STRING)?.value ?: defaultValue

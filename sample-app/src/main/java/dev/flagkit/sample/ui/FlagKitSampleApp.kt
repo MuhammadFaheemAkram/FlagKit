@@ -23,6 +23,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.flagkit.sample.ui.theme.FlagKitSampleTheme
 import dev.flagkit.sdk.FlagKit
+import dev.flagkit.sdk.model.EvaluationContext
 
 private data class ShowcaseItem(
     val title: String,
@@ -34,16 +35,47 @@ private data class ShowcaseItem(
 @Composable
 fun FlagKitSampleApp() {
     val flags by FlagKit.flags.collectAsState()
+    val demoContext = EvaluationContext(
+        userId = "sample-user-5",
+        country = "PK",
+        appVersion = "2.1",
+    )
     val showcaseItems = listOf(
         ShowcaseItem(
             title = "Home experience",
-            description = if (FlagKit.isEnabled("new_home_screen")) "New home enabled" else "Classic home",
+            description = if (FlagKit.isEnabled("new_home_screen")) {
+                "New home enabled"
+            } else {
+                "Classic home"
+            },
             phase = "Boolean flag",
         ),
         ShowcaseItem(
             title = "Checkout",
-            description = if (FlagKit.isEnabled("new_checkout")) "New checkout enabled" else "Classic checkout",
-            phase = "Boolean flag",
+            description = if (FlagKit.isEnabled("new_checkout", demoContext)) {
+                "New checkout for ${demoContext.userId}"
+            } else {
+                "Classic checkout for ${demoContext.userId}"
+            },
+            phase = "25% stable rollout",
+        ),
+        ShowcaseItem(
+            title = "Pakistan home banner",
+            description = if (FlagKit.isEnabled("pk_home_banner", demoContext)) {
+                "Target matched"
+            } else {
+                "Target not matched"
+            },
+            phase = "Country = PK",
+        ),
+        ShowcaseItem(
+            title = "Version 2 feed",
+            description = if (FlagKit.isEnabled("version_two_feed", demoContext)) {
+                "Enabled on ${demoContext.appVersion}"
+            } else {
+                "Requires app version 2.0"
+            },
+            phase = "AppVersion >= 2.0",
         ),
         ShowcaseItem(
             title = "Theme demo",

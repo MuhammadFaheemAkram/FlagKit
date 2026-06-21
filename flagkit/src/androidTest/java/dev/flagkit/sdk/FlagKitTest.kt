@@ -6,6 +6,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import dev.flagkit.sdk.api.FlagKitConfig
 import dev.flagkit.sdk.internal.database.FlagDatabase
+import dev.flagkit.sdk.internal.rollout.PercentageRolloutEvaluator
+import dev.flagkit.sdk.model.EvaluationContext
 import dev.flagkit.sdk.model.FlagType
 import dev.flagkit.sdk.model.RefreshState
 import kotlinx.coroutines.test.runTest
@@ -46,7 +48,7 @@ class FlagKitTest {
 
             assertTrue(FlagKit.isInitialized())
             assertTrue(FlagKit.isEnabled("new_home_screen"))
-            assertFalse(FlagKit.isEnabled("new_checkout", defaultValue = true))
+            assertFalse(FlagKit.isEnabled("new_checkout"))
             assertEquals("modern", FlagKit.getString("home_theme", "classic"))
             assertEquals(30, FlagKit.getInt("feed_page_size", 20))
             assertEquals(15.5, FlagKit.getDouble("discount_percentage", 0.0), 0.0)
@@ -80,6 +82,51 @@ class FlagKitTest {
             assertTrue(current.isEmpty())
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun contextualEvaluationAppliesRolloutAndTargeting() = runTest {
+        FlagKit.initialize(context, FlagKitConfig(apiKey = "test_key"))
+        awaitRemoteFlags()
+
+        val rollout = PercentageRolloutEvaluator()
+        val includedUser = (0..10_000)
+            .map(Int::toString)
+            .first { rollout.isIncluded("new_checkout", it, 25) }
+        val excludedUser = (0..10_000)
+            .map(Int::toString)
+            .first { !rollout.isIncluded("new_checkout", it, 25) }
+
+        assertTrue(FlagKit.isEnabled("new_checkout", userId = includedUser))
+        assertFalse(FlagKit.isEnabled("new_checkout", userId = excludedUser))
+        assertEquals(
+            FlagKit.isEnabled("new_checkout", userId = includedUser),
+            FlagKit.isEnabled("new_checkout", userId = includedUser),
+        )
+        assertTrue(
+            FlagKit.isEnabled(
+                "pk_home_banner",
+                EvaluationContext(country = "PK"),
+            ),
+        )
+        assertFalse(
+            FlagKit.isEnabled(
+                "pk_home_banner",
+                EvaluationContext(country = "US"),
+            ),
+        )
+        assertTrue(
+            FlagKit.isEnabled(
+                "version_two_feed",
+                EvaluationContext(appVersion = "2.1"),
+            ),
+        )
+        assertTrue(
+            FlagKit.isEnabled(
+                "suffix_experiment",
+                EvaluationContext(userId = "user125"),
+            ),
+        )
     }
 
     private suspend fun awaitRemoteFlags() {

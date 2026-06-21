@@ -12,4 +12,5 @@ internal data class FlagEntity(
     val type: FlagType,
     val source: FlagSource,
     val lastUpdated: Long,
+    val rolloutPercentage: Int? = null,
 )
