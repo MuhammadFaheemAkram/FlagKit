@@ -31,7 +31,7 @@ internal fun DebugDashboardPlaceholder() {
             Text("Interactive cache, refresh, and flag diagnostics arrive in Phase 5.")
             DashboardRow("SDK", if (FlagKit.isInitialized()) "Initialized" else "Stopped")
             DashboardRow("Flags", "Waiting for remote pipeline")
-            DashboardRow("Cache", "Waiting for storage layer")
+            DashboardRow("Cache", "Room layer ready")
         }
     }
 }

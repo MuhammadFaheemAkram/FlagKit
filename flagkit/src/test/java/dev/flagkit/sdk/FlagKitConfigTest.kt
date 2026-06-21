@@ -21,4 +21,15 @@ class FlagKitConfigTest {
             FlagKitConfig(apiKey = " ")
         }
     }
+
+    @Test
+    fun `rejects refresh interval longer than cache expiration`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            FlagKitConfig(
+                apiKey = "demo_key",
+                refreshIntervalMinutes = 121,
+                cacheExpirationHours = 2,
+            )
+        }
+    }
 }
