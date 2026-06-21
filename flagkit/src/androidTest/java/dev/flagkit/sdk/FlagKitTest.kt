@@ -129,6 +129,39 @@ class FlagKitTest {
         )
     }
 
+    @Test
+    fun statisticsTrackSdkUsageAndManagementActions() = runTest {
+        FlagKit.initialize(context, FlagKitConfig(apiKey = "test_key"))
+        awaitRemoteFlags()
+
+        FlagKit.statistics.test {
+            var current = awaitItem()
+            while (current.successfulRefreshCount < 1) {
+                current = awaitItem()
+            }
+            assertEquals(9, current.flagCount)
+            assertNotNull(current.initializedAt)
+            assertNotNull(current.lastSuccessfulRefreshAt)
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertTrue(FlagKit.isOnline.value)
+
+        val initialEvaluations = FlagKit.statistics.value.evaluationCount
+        FlagKit.isEnabled("new_home_screen")
+        FlagKit.getString("home_theme", "classic")
+        FlagKit.getInt("feed_page_size", 20)
+        FlagKit.getDouble("discount_percentage", 0.0)
+        FlagKit.getValue("home_config")
+
+        assertEquals(
+            initialEvaluations + 5,
+            FlagKit.statistics.value.evaluationCount,
+        )
+
+        FlagKit.clearCache()
+        assertEquals(1, FlagKit.statistics.value.cacheClearCount)
+    }
+
     private suspend fun awaitRemoteFlags() {
         FlagKit.flags.test {
             var current = awaitItem()

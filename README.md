@@ -2,7 +2,7 @@
 
 FlagKit is a production-inspired Android feature flag SDK built as a reusable library. It is a learning-focused implementation of the core ideas behind remote configuration platforms: typed flags, offline-first evaluation, deterministic rollouts, user targeting, observable state, and safe runtime controls.
 
-The repository is being delivered in six verified phases. **Phase 4 is complete:** FlagKit now combines offline-first typed flags with deterministic percentage rollouts and contextual targeting by country, app version, and user ID suffix.
+The repository is being delivered in six verified phases. **Phase 5 is complete:** FlagKit now includes live SDK diagnostics, network-aware refresh scheduling, usage statistics, management actions, and a functional Compose debug dashboard.
 
 ## Why feature flags?
 
@@ -82,7 +82,8 @@ FlagKit exposes:
 - `getString`, `getInt`, and `getDouble`
 - `getValue(key)`
 - `refresh()`, `clearCache()`, and `shutdown()` lifecycle operations
-- `flags`, `cacheStatus`, and `refreshState` observable `StateFlow` values
+- `flags`, `cacheStatus`, `refreshState`, `isOnline`, and `statistics` observable
+  `StateFlow` values
 - `FeatureFlag`, `FlagType`, `FlagSource`, and validated `FlagKitConfig` models
 - `EvaluationContext` and `TargetingRule` contextual evaluation models
 
@@ -171,12 +172,48 @@ lifecycleScope.launch {
 }
 ```
 
+## Network-aware automatic refresh
+
+FlagKit owns a `NetworkMonitor` abstraction and ships with a controllable fake implementation for this fake-backend project. The repository rejects remote work while offline without touching Room, and cached values remain available.
+
+An in-process coroutine scheduler:
+
+- refreshes on startup when the cache is not fresh;
+- refreshes when connectivity returns;
+- refreshes at `refreshIntervalMinutes` while online;
+- cancels interval work while offline or after `shutdown()`.
+
+WorkManager is intentionally deferred. Its periodic-work minimum is 15 minutes, while the SDK configuration accepts shorter intervals that are useful for testing and foreground sessions. A future production adapter can use WorkManager for process-independent refresh without changing the repository.
+
+## Debug dashboard and statistics
+
+The Compose sample includes a live dashboard showing:
+
+- every flag's value, type, source, and update time;
+- rollout percentages and targeting rules;
+- cache, refresh, and network state;
+- initialization time, last successful refresh, evaluations, refresh outcomes, and cache clears;
+- refresh and clear-cache management actions.
+
+Host applications can build their own diagnostics from the same public flows:
+
+```kotlin
+lifecycleScope.launch {
+    FlagKit.statistics.collect { statistics ->
+        logger.debug(
+            "flags=${statistics.flagCount}, evaluations=${statistics.evaluationCount}",
+        )
+    }
+}
+```
+
 ## Build and test
 
 ```bash
 ./gradlew :flagkit:assembleDebug :flagkit:testDebugUnitTest
 ./gradlew :flagkit:connectedDebugAndroidTest
 ./gradlew :sample-app:assembleDebug :sample-app:testDebugUnitTest
+./gradlew :sample-app:connectedDebugAndroidTest
 ```
 
 ## Roadmap
@@ -185,10 +222,10 @@ lifecycleScope.launch {
 2. Persistent storage and cache policy — complete
 3. Remote configuration and offline-first refresh — complete
 4. Deterministic rollouts and targeting — complete
-5. Debug dashboard, network state, and management tools
+5. Debug dashboard, network state, and management tools — complete
 6. Complete open-source documentation and CI
 
-See [Phase 4 Summary](docs/PHASE_4_SUMMARY.md) for implementation and learning notes.
+See [Phase 5 Summary](docs/PHASE_5_SUMMARY.md) for implementation and learning notes.
 
 ## License
 

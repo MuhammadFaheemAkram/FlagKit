@@ -4,9 +4,11 @@ import android.content.Context
 import dev.flagkit.sdk.api.FlagKitConfig
 import dev.flagkit.sdk.internal.evaluation.FlagEvaluator
 import dev.flagkit.sdk.internal.runtime.FlagKitRuntime
+import dev.flagkit.sdk.internal.runtime.StatisticsTracker
 import dev.flagkit.sdk.model.CacheStatus
 import dev.flagkit.sdk.model.EvaluationContext
 import dev.flagkit.sdk.model.FeatureFlag
+import dev.flagkit.sdk.model.FlagKitStatistics
 import dev.flagkit.sdk.model.RefreshState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +30,8 @@ public object FlagKit {
     private val mutableFlags = MutableStateFlow<List<FeatureFlag>>(emptyList())
     private val mutableCacheStatus = MutableStateFlow(CacheStatus.EMPTY)
     private val mutableRefreshState = MutableStateFlow<RefreshState>(RefreshState.Idle)
+    private val mutableIsOnline = MutableStateFlow(true)
+    private val statisticsTracker = StatisticsTracker()
 
     @get:JvmStatic
     public val flags: StateFlow<List<FeatureFlag>> = mutableFlags.asStateFlow()
@@ -38,6 +42,12 @@ public object FlagKit {
     @get:JvmStatic
     public val refreshState: StateFlow<RefreshState> = mutableRefreshState.asStateFlow()
 
+    @get:JvmStatic
+    public val isOnline: StateFlow<Boolean> = mutableIsOnline.asStateFlow()
+
+    @get:JvmStatic
+    public val statistics: StateFlow<FlagKitStatistics> = statisticsTracker.statistics
+
     private val evaluator = FlagEvaluator(flagsProvider = { flagIndex })
 
     @JvmStatic
@@ -45,6 +55,7 @@ public object FlagKit {
     public fun initialize(context: Context, config: FlagKitConfig) {
         disposeRuntime()
         resetObservableState()
+        statisticsTracker.initialize(initializedAt = System.currentTimeMillis())
 
         val newRuntime = FlagKitRuntime.create(context, config)
         runtime = newRuntime
@@ -53,49 +64,73 @@ public object FlagKit {
                 if (runtime === newRuntime) {
                     flagIndex = it.associateBy(FeatureFlag::key)
                     mutableFlags.value = it
+                    statisticsTracker.recordFlagCount(it.size)
                 }
             },
             onCacheStatus = { if (runtime === newRuntime) mutableCacheStatus.value = it },
-            onRefreshState = { if (runtime === newRuntime) mutableRefreshState.value = it },
+            onRefreshState = {
+                if (runtime === newRuntime) {
+                    mutableRefreshState.value = it
+                    statisticsTracker.recordRefreshState(it)
+                }
+            },
+            onNetworkStatus = { if (runtime === newRuntime) mutableIsOnline.value = it },
         )
     }
 
     @JvmStatic
-    public fun isEnabled(key: String, defaultValue: Boolean = false): Boolean =
-        evaluator.isEnabled(key, defaultValue)
+    public fun isEnabled(key: String, defaultValue: Boolean = false): Boolean {
+        recordEvaluation()
+        return evaluator.isEnabled(key, defaultValue)
+    }
 
     @JvmStatic
     public fun isEnabled(
         key: String,
         userId: String,
         defaultValue: Boolean = false,
-    ): Boolean = evaluator.isEnabled(
-        key = key,
-        context = EvaluationContext(userId = userId),
-        defaultValue = defaultValue,
-    )
+    ): Boolean {
+        recordEvaluation()
+        return evaluator.isEnabled(
+            key = key,
+            context = EvaluationContext(userId = userId),
+            defaultValue = defaultValue,
+        )
+    }
 
     @JvmStatic
     public fun isEnabled(
         key: String,
         context: EvaluationContext,
         defaultValue: Boolean = false,
-    ): Boolean = evaluator.isEnabled(key, context, defaultValue)
+    ): Boolean {
+        recordEvaluation()
+        return evaluator.isEnabled(key, context, defaultValue)
+    }
 
     @JvmStatic
-    public fun getString(key: String, defaultValue: String): String =
-        evaluator.getString(key, defaultValue)
+    public fun getString(key: String, defaultValue: String): String {
+        recordEvaluation()
+        return evaluator.getString(key, defaultValue)
+    }
 
     @JvmStatic
-    public fun getInt(key: String, defaultValue: Int): Int =
-        evaluator.getInt(key, defaultValue)
+    public fun getInt(key: String, defaultValue: Int): Int {
+        recordEvaluation()
+        return evaluator.getInt(key, defaultValue)
+    }
 
     @JvmStatic
-    public fun getDouble(key: String, defaultValue: Double): Double =
-        evaluator.getDouble(key, defaultValue)
+    public fun getDouble(key: String, defaultValue: Double): Double {
+        recordEvaluation()
+        return evaluator.getDouble(key, defaultValue)
+    }
 
     @JvmStatic
-    public fun getValue(key: String): FeatureFlag? = evaluator.getValue(key)
+    public fun getValue(key: String): FeatureFlag? {
+        recordEvaluation()
+        return evaluator.getValue(key)
+    }
 
     /** Starts a non-blocking remote refresh. Observe [refreshState] for completion. */
     @JvmStatic
@@ -108,6 +143,7 @@ public object FlagKit {
     @JvmStatic
     public fun clearCache() {
         ensureInitialized()
+        statisticsTracker.recordCacheClear()
         runtime?.clearCache()
     }
 
@@ -132,6 +168,12 @@ public object FlagKit {
         mutableFlags.value = emptyList()
         mutableCacheStatus.value = CacheStatus.EMPTY
         mutableRefreshState.value = RefreshState.Idle
+        mutableIsOnline.value = true
+        statisticsTracker.reset()
+    }
+
+    private fun recordEvaluation() {
+        statisticsTracker.recordEvaluation()
     }
 
     private fun ensureInitialized() {

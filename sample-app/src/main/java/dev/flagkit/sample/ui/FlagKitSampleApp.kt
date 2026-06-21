@@ -115,7 +115,7 @@ fun FlagKitSampleApp() {
                 ShowcaseCard(item)
             }
             item {
-                DebugDashboardPlaceholder()
+                DebugDashboard()
             }
         }
     }

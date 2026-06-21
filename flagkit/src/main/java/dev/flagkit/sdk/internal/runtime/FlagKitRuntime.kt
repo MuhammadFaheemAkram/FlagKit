@@ -5,12 +5,16 @@ import dev.flagkit.sdk.api.FlagKitConfig
 import dev.flagkit.sdk.internal.cache.CachePolicy
 import dev.flagkit.sdk.internal.cache.RoomFlagCache
 import dev.flagkit.sdk.internal.database.FlagDatabase
+import dev.flagkit.sdk.internal.monitor.FakeNetworkMonitor
+import dev.flagkit.sdk.internal.monitor.NetworkMonitor
 import dev.flagkit.sdk.internal.network.FakeRemoteConfigApi
 import dev.flagkit.sdk.internal.repository.FlagRepository
 import dev.flagkit.sdk.internal.repository.OfflineFirstFlagRepository
+import dev.flagkit.sdk.internal.scheduler.AutoRefreshScheduler
 import dev.flagkit.sdk.model.CacheStatus
 import dev.flagkit.sdk.model.FeatureFlag
 import dev.flagkit.sdk.model.RefreshState
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,21 +27,21 @@ internal class FlagKitRuntime private constructor(
     val config: FlagKitConfig,
     private val database: FlagDatabase,
     private val repository: FlagRepository,
+    private val networkMonitor: NetworkMonitor,
     private val scope: CoroutineScope,
+    private val autoRefreshScheduler: AutoRefreshScheduler,
 ) {
     fun start(
         onFlags: (List<FeatureFlag>) -> Unit,
         onCacheStatus: (CacheStatus) -> Unit,
         onRefreshState: (RefreshState) -> Unit,
+        onNetworkStatus: (Boolean) -> Unit,
     ) {
         scope.launch { repository.flags.collect(onFlags) }
         scope.launch { repository.cacheStatus.collect(onCacheStatus) }
         scope.launch { repository.refreshState.collect(onRefreshState) }
-        scope.launch {
-            if (repository.getCacheStatus() != CacheStatus.FRESH) {
-                repository.refresh()
-            }
-        }
+        scope.launch { networkMonitor.isOnline.collect(onNetworkStatus) }
+        autoRefreshScheduler.start()
     }
 
     fun refresh() {
@@ -49,6 +53,7 @@ internal class FlagKitRuntime private constructor(
     }
 
     fun shutdown() {
+        autoRefreshScheduler.stop()
         scope.cancel()
         database.close()
     }
@@ -61,16 +66,32 @@ internal class FlagKitRuntime private constructor(
                 flagDao = database.flagDao(),
                 cachePolicy = CachePolicy.from(config),
             )
+            val networkMonitor = FakeNetworkMonitor(initialIsOnline = true)
             val repository = OfflineFirstFlagRepository(
                 cache = cache,
                 remoteConfigApi = FakeRemoteConfigApi(),
+                networkMonitor = networkMonitor,
+            )
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            val autoRefreshScheduler = AutoRefreshScheduler(
+                scope = scope,
+                networkMonitor = networkMonitor,
+                intervalMillis = TimeUnit.MINUTES.toMillis(config.refreshIntervalMinutes),
+                onOnline = {
+                    if (repository.getCacheStatus() != CacheStatus.FRESH) {
+                        repository.refresh()
+                    }
+                },
+                onInterval = { repository.refresh() },
             )
             return FlagKitRuntime(
                 applicationContext = applicationContext,
                 config = config,
                 database = database,
                 repository = repository,
-                scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+                networkMonitor = networkMonitor,
+                scope = scope,
+                autoRefreshScheduler = autoRefreshScheduler,
             )
         }
     }

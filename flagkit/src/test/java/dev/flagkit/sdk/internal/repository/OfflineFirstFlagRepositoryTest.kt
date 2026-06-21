@@ -2,6 +2,7 @@ package dev.flagkit.sdk.internal.repository
 
 import app.cash.turbine.test
 import dev.flagkit.sdk.internal.cache.FlagCache
+import dev.flagkit.sdk.internal.monitor.FakeNetworkMonitor
 import dev.flagkit.sdk.internal.network.FlagDto
 import dev.flagkit.sdk.internal.network.RemoteConfigApi
 import dev.flagkit.sdk.internal.util.TimeProvider
@@ -28,6 +29,7 @@ import org.junit.Test
 
 class OfflineFirstFlagRepositoryTest {
     private val remoteConfigApi = mockk<RemoteConfigApi>()
+    private val networkMonitor = FakeNetworkMonitor(initialIsOnline = true)
 
     @Test
     fun `serves cached flags before any remote request`() = runTest {
@@ -143,10 +145,32 @@ class OfflineFirstFlagRepositoryTest {
         assertEquals(CacheStatus.EMPTY, cache.getStatus())
     }
 
+    @Test
+    fun `offline refresh fails without calling remote and keeps cache`() = runTest {
+        val cached = featureFlag("cached", "true", FlagSource.CACHE, updatedAt = 1L)
+        val cache = InMemoryFlagCache(listOf(cached))
+        networkMonitor.setOnline(false)
+        val repository = repository(cache)
+
+        val result = repository.refresh()
+
+        assertTrue(result.isFailure)
+        assertEquals(listOf(cached), cache.getFlags())
+        assertEquals(
+            RefreshState.Failed(
+                message = "Network is offline",
+                hasCachedFlags = true,
+            ),
+            repository.refreshState.value,
+        )
+        coVerify(exactly = 0) { remoteConfigApi.fetchFlags() }
+    }
+
     private fun repository(cache: FlagCache): OfflineFirstFlagRepository =
         OfflineFirstFlagRepository(
             cache = cache,
             remoteConfigApi = remoteConfigApi,
+            networkMonitor = networkMonitor,
             timeProvider = TimeProvider { 5_000L },
         )
 

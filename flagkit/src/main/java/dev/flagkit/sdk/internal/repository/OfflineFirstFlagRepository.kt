@@ -2,6 +2,7 @@ package dev.flagkit.sdk.internal.repository
 
 import dev.flagkit.sdk.internal.cache.FlagCache
 import dev.flagkit.sdk.internal.mapper.toFeatureFlag
+import dev.flagkit.sdk.internal.monitor.NetworkMonitor
 import dev.flagkit.sdk.internal.network.RemoteConfigApi
 import dev.flagkit.sdk.internal.util.SystemTimeProvider
 import dev.flagkit.sdk.internal.util.TimeProvider
@@ -13,12 +14,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 internal class OfflineFirstFlagRepository(
     private val cache: FlagCache,
     private val remoteConfigApi: RemoteConfigApi,
+    private val networkMonitor: NetworkMonitor,
     private val timeProvider: TimeProvider = SystemTimeProvider,
 ) : FlagRepository {
     override val flags: Flow<List<FeatureFlag>> = cache.flags
@@ -37,6 +40,15 @@ internal class OfflineFirstFlagRepository(
         mutableRefreshState.value = RefreshState.Refreshing
 
         try {
+            if (!networkMonitor.isOnline.first()) {
+                val hasCachedFlags = cache.getFlags().isNotEmpty()
+                val error = IllegalStateException(OFFLINE_MESSAGE)
+                mutableRefreshState.value = RefreshState.Failed(
+                    message = OFFLINE_MESSAGE,
+                    hasCachedFlags = hasCachedFlags,
+                )
+                return@withLock Result.failure(error)
+            }
             val remoteFlags = remoteConfigApi.fetchFlags()
             val fetchedAt = timeProvider.currentTimeMillis()
             require(remoteFlags.map { it.key }.distinct().size == remoteFlags.size) {
@@ -64,5 +76,9 @@ internal class OfflineFirstFlagRepository(
 
     override suspend fun clearCache() {
         cache.clear()
+    }
+
+    private companion object {
+        const val OFFLINE_MESSAGE: String = "Network is offline"
     }
 }
