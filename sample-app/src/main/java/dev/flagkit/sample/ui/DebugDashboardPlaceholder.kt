@@ -10,13 +10,20 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.flagkit.sdk.FlagKit
+import dev.flagkit.sdk.model.RefreshState
 
-/** Phase 1 shell for the interactive SDK dashboard delivered in Phase 5. */
+/** Lightweight shell for the interactive SDK dashboard delivered in Phase 5. */
 @Composable
 internal fun DebugDashboardPlaceholder() {
+    val flags by FlagKit.flags.collectAsState()
+    val cacheStatus by FlagKit.cacheStatus.collectAsState()
+    val refreshState by FlagKit.refreshState.collectAsState()
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -30,10 +37,18 @@ internal fun DebugDashboardPlaceholder() {
             Text("Debug dashboard", style = MaterialTheme.typography.titleLarge)
             Text("Interactive cache, refresh, and flag diagnostics arrive in Phase 5.")
             DashboardRow("SDK", if (FlagKit.isInitialized()) "Initialized" else "Stopped")
-            DashboardRow("Flags", "Waiting for remote pipeline")
-            DashboardRow("Cache", "Room layer ready")
+            DashboardRow("Flags", flags.size.toString())
+            DashboardRow("Cache", cacheStatus.name)
+            DashboardRow("Refresh", refreshState.label())
         }
     }
+}
+
+private fun RefreshState.label(): String = when (this) {
+    RefreshState.Idle -> "Idle"
+    RefreshState.Refreshing -> "Refreshing"
+    is RefreshState.Succeeded -> "Success ($flagCount)"
+    is RefreshState.Failed -> "Failed"
 }
 
 @Composable

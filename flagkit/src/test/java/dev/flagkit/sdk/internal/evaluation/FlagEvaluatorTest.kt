@@ -1,0 +1,76 @@
+package dev.flagkit.sdk.internal.evaluation
+
+import dev.flagkit.sdk.model.FeatureFlag
+import dev.flagkit.sdk.model.FlagSource
+import dev.flagkit.sdk.model.FlagType
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class FlagEvaluatorTest {
+    private val flags = mutableMapOf<String, FeatureFlag>()
+    private val evaluator = FlagEvaluator { flags }
+
+    @Test
+    fun `evaluates all supported scalar types`() {
+        addFlag("enabled", "true", FlagType.BOOLEAN)
+        addFlag("theme", "modern", FlagType.STRING)
+        addFlag("page_size", "30", FlagType.INT)
+        addFlag("discount", "15.5", FlagType.DOUBLE)
+
+        assertTrue(evaluator.isEnabled("enabled", defaultValue = false))
+        assertEquals("modern", evaluator.getString("theme", defaultValue = "classic"))
+        assertEquals(30, evaluator.getInt("page_size", defaultValue = 20))
+        assertEquals(15.5, evaluator.getDouble("discount", defaultValue = 0.0), 0.0)
+    }
+
+    @Test
+    fun `returns defaults for missing flags`() {
+        assertFalse(evaluator.isEnabled("missing", defaultValue = false))
+        assertEquals("fallback", evaluator.getString("missing", defaultValue = "fallback"))
+        assertEquals(20, evaluator.getInt("missing", defaultValue = 20))
+        assertEquals(1.5, evaluator.getDouble("missing", defaultValue = 1.5), 0.0)
+    }
+
+    @Test
+    fun `returns defaults for malformed values`() {
+        addFlag("enabled", "yes", FlagType.BOOLEAN)
+        addFlag("page_size", "many", FlagType.INT)
+        addFlag("discount", "lots", FlagType.DOUBLE)
+
+        assertTrue(evaluator.isEnabled("enabled", defaultValue = true))
+        assertEquals(20, evaluator.getInt("page_size", defaultValue = 20))
+        assertEquals(0.0, evaluator.getDouble("discount", defaultValue = 0.0), 0.0)
+    }
+
+    @Test
+    fun `type mismatch never coerces a value`() {
+        addFlag("page_size", "30", FlagType.STRING)
+
+        assertEquals(20, evaluator.getInt("page_size", defaultValue = 20))
+    }
+
+    @Test
+    fun `generic lookup returns original flag`() {
+        val flag = flag("home_config", "{}", FlagType.JSON)
+        flags[flag.key] = flag
+
+        assertEquals(flag, evaluator.getValue("home_config"))
+        assertNull(evaluator.getValue("missing"))
+    }
+
+    private fun flag(key: String, value: String, type: FlagType): FeatureFlag = FeatureFlag(
+        key = key,
+        value = value,
+        type = type,
+        source = FlagSource.REMOTE,
+        lastUpdated = 1L,
+    )
+
+    private fun addFlag(key: String, value: String, type: FlagType) {
+        val flag = flag(key, value, type)
+        flags[flag.key] = flag
+    }
+}

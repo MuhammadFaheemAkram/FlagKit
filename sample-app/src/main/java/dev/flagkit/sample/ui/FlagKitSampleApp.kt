@@ -16,10 +16,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.flagkit.sample.ui.theme.FlagKitSampleTheme
+import dev.flagkit.sdk.FlagKit
 
 private data class ShowcaseItem(
     val title: String,
@@ -27,16 +30,38 @@ private data class ShowcaseItem(
     val phase: String,
 )
 
-private val showcaseItems = listOf(
-    ShowcaseItem("Home experience", "Boolean flag switches the home screen.", "Phase 3"),
-    ShowcaseItem("Checkout", "Runtime flags select a checkout experience.", "Phase 3"),
-    ShowcaseItem("Theme demo", "String flags choose an application theme.", "Phase 3"),
-    ShowcaseItem("Discount demo", "Numeric flags tune a discount safely.", "Phase 3"),
-)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FlagKitSampleApp() {
+    val flags by FlagKit.flags.collectAsState()
+    val showcaseItems = listOf(
+        ShowcaseItem(
+            title = "Home experience",
+            description = if (FlagKit.isEnabled("new_home_screen")) "New home enabled" else "Classic home",
+            phase = "Boolean flag",
+        ),
+        ShowcaseItem(
+            title = "Checkout",
+            description = if (FlagKit.isEnabled("new_checkout")) "New checkout enabled" else "Classic checkout",
+            phase = "Boolean flag",
+        ),
+        ShowcaseItem(
+            title = "Theme demo",
+            description = FlagKit.getString("home_theme", defaultValue = "classic"),
+            phase = "String flag",
+        ),
+        ShowcaseItem(
+            title = "Feed page size",
+            description = "${FlagKit.getInt("feed_page_size", defaultValue = 20)} items",
+            phase = "Integer flag",
+        ),
+        ShowcaseItem(
+            title = "Discount demo",
+            description = "${FlagKit.getDouble("discount_percentage", defaultValue = 0.0)}%",
+            phase = "Double flag",
+        ),
+    )
+
     Scaffold(
         topBar = { TopAppBar(title = { Text("FlagKit Sample") }) },
     ) { padding ->
@@ -49,7 +74,7 @@ fun FlagKitSampleApp() {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Feature showcase", style = MaterialTheme.typography.headlineSmall)
                     Text(
-                        "The SDK foundation is connected. Live flag experiences arrive in later phases.",
+                        "${flags.size} live flags from the offline-first SDK pipeline.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

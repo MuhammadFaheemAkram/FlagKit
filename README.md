@@ -2,7 +2,7 @@
 
 FlagKit is a production-inspired Android feature flag SDK built as a reusable library. It is a learning-focused implementation of the core ideas behind remote configuration platforms: typed flags, offline-first evaluation, deterministic rollouts, user targeting, observable state, and safe runtime controls.
 
-The repository is being delivered in six verified phases. **Phase 2 is complete:** the independent SDK foundation now includes durable Room storage, observable cache access, cache freshness policy, and repository boundaries. Remote fetching and public API hydration remain reserved for Phase 3.
+The repository is being delivered in six verified phases. **Phase 3 is complete:** FlagKit now loads cached values from Room, refreshes from a replaceable fake remote API, evaluates typed flags, publishes runtime state with `StateFlow`, and retains cached behavior when refresh fails.
 
 ## Why feature flags?
 
@@ -51,19 +51,23 @@ if (FlagKit.isEnabled("new_home_screen")) {
 val pageSize = FlagKit.getInt("feed_page_size", defaultValue = 20)
 val theme = FlagKit.getString("home_theme", defaultValue = "classic")
 val discount = FlagKit.getDouble("discount_percentage", defaultValue = 0.0)
+
+// Non-blocking. Observe refreshState for completion or failure.
+FlagKit.refresh()
 ```
 
-Until the repository is connected to the public facade in Phase 3, typed accessors safely return their supplied defaults. `refresh()` already belongs to the public contract but its remote behavior arrives in Phase 3.
+Initialization starts cache observation immediately. If the cache is empty, stale, or expired, FlagKit also schedules a remote refresh. Typed accessors return caller defaults while no valid value is available, so startup and network failures remain safe.
 
-## Public API foundation
+## Public API
 
-Phase 1 exposes:
+FlagKit exposes:
 
 - `initialize(context, config)`
 - `isEnabled(key, defaultValue)`
 - `getString`, `getInt`, and `getDouble`
 - `getValue(key)`
 - `refresh()`, `clearCache()`, and `shutdown()` lifecycle operations
+- `flags`, `cacheStatus`, and `refreshState` observable `StateFlow` values
 - `FeatureFlag`, `FlagType`, `FlagSource`, and validated `FlagKitConfig` models
 
 ## Architecture direction
@@ -75,9 +79,9 @@ Host application
 Public FlagKit API
       │
       ▼
-Evaluation + repository (later phases)
+Typed evaluation + offline-first repository
       │
-      ├── Local Room/DataStore cache
+      ├── Room cache (source of truth)
       └── Fake remote configuration API
 ```
 
@@ -94,7 +98,27 @@ Cache age is evaluated from the oldest stored flag:
 - `EXPIRED` — the configured expiration boundary has been reached.
 - `EMPTY` — no cached configuration exists.
 
-Both flags and cache status are exposed internally as cold `Flow` streams. The Phase 3 repository will connect these streams to SDK evaluation and add resilient remote refresh behavior.
+The repository exposes Room changes as `Flow`; the public facade publishes stable `StateFlow` snapshots for host applications.
+
+## Remote refresh and offline behavior
+
+`FakeRemoteConfigApi` returns Boolean, String, Int, Double, and JSON examples after an artificial delay. It implements a small `RemoteConfigApi` interface, so a Retrofit adapter can replace it without changing the repository or public SDK.
+
+Refresh follows an atomic pipeline:
+
+```text
+fetch DTOs → validate keys → map and timestamp → replace Room cache → publish Flow update
+```
+
+If fetching, validation, or mapping fails, the cache is not replaced. Existing flags continue to drive runtime behavior and `refreshState` becomes `Failed`, including whether cached flags remain available. Expired cached values are still served offline in this phase; callers always retain their explicit defaults as the final fallback.
+
+```kotlin
+lifecycleScope.launch {
+    FlagKit.refreshState.collect { state ->
+        // Update diagnostics or react to refresh completion.
+    }
+}
+```
 
 ## Build and test
 
@@ -108,12 +132,12 @@ Both flags and cache status are exposed internally as cold `Flow` streams. The P
 
 1. SDK foundation — complete
 2. Persistent storage and cache policy — complete
-3. Remote configuration and offline-first refresh
+3. Remote configuration and offline-first refresh — complete
 4. Deterministic rollouts and targeting
 5. Debug dashboard, network state, and management tools
 6. Complete open-source documentation and CI
 
-See [Phase 2 Summary](docs/PHASE_2_SUMMARY.md) for implementation and learning notes.
+See [Phase 3 Summary](docs/PHASE_3_SUMMARY.md) for implementation and learning notes.
 
 ## License
 
