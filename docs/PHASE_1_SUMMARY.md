@@ -51,12 +51,12 @@ The map is empty in Phase 1. Room hydration is introduced in Phase 2 and remote 
 ## Important Files Added
 
 - `flagkit/build.gradle.kts`
-- `flagkit/src/main/java/dev/flagkit/sdk/FlagKit.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/api/FlagKitConfig.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/model/FeatureFlag.kt`
-- `sample-app/src/main/java/dev/flagkit/sample/MainActivity.kt`
-- `sample-app/src/main/java/dev/flagkit/sample/ui/FlagKitSampleApp.kt`
-- `sample-app/src/main/java/dev/flagkit/sample/ui/DebugDashboardPlaceholder.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/FlagKit.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/api/FlagKitConfig.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/model/FeatureFlag.kt`
+- `sample-app/src/main/java/bitfuse/flagkit/sample/MainActivity.kt`
+- `sample-app/src/main/java/bitfuse/flagkit/sample/ui/FlagKitSampleApp.kt`
+- `sample-app/src/main/java/bitfuse/flagkit/sample/ui/DebugDashboardPlaceholder.kt`
 - `README.md`
 
 ## Important Classes Added

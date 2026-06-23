@@ -70,16 +70,16 @@ Room stores the rollout percentage on the flag and ordered targeting rules in a 
 
 ## Important Files Added
 
-- `flagkit/src/main/java/dev/flagkit/sdk/model/EvaluationContext.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/model/TargetingRule.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/internal/rollout/PercentageRolloutEvaluator.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/internal/targeting/TargetingEvaluator.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/internal/targeting/AppVersionComparator.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/internal/evaluation/FlagEvaluationEngine.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/internal/database/TargetingRuleEntity.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/internal/database/FlagWithRules.kt`
-- `flagkit/schemas/dev.flagkit.sdk.internal.database.FlagDatabase/2.json`
-- `flagkit/src/androidTest/java/dev/flagkit/sdk/internal/database/FlagDatabaseMigrationTest.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/model/EvaluationContext.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/model/TargetingRule.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/internal/rollout/PercentageRolloutEvaluator.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/internal/targeting/TargetingEvaluator.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/internal/targeting/AppVersionComparator.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/internal/evaluation/FlagEvaluationEngine.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/internal/database/TargetingRuleEntity.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/internal/database/FlagWithRules.kt`
+- `flagkit/schemas/bitfuse.flagkit.sdk.internal.database.FlagDatabase/2.json`
+- `flagkit/src/androidTest/java/bitfuse/flagkit/sdk/internal/database/FlagDatabaseMigrationTest.kt`
 
 ## Important Classes Added
 

@@ -17,7 +17,7 @@ repository
 Inside `flagkit`, the public surface is deliberately small:
 
 ```text
-dev.flagkit.sdk
+bitfuse.flagkit.sdk
 ├── FlagKit.kt        singleton facade
 ├── api               initialization configuration
 ├── model             immutable public values and states

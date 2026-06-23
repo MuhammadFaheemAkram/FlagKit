@@ -66,16 +66,16 @@ On remote failure the replace step is skipped, so Room continues emitting the pr
 
 ## Important Files Added
 
-- `flagkit/src/main/java/dev/flagkit/sdk/internal/network/RemoteConfigApi.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/internal/network/FakeRemoteConfigApi.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/internal/network/FlagDto.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/internal/repository/OfflineFirstFlagRepository.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/internal/evaluation/FlagEvaluator.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/internal/runtime/FlagKitRuntime.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/model/RefreshState.kt`
-- `flagkit/src/test/java/dev/flagkit/sdk/internal/repository/OfflineFirstFlagRepositoryTest.kt`
-- `flagkit/src/test/java/dev/flagkit/sdk/internal/evaluation/FlagEvaluatorTest.kt`
-- `flagkit/src/androidTest/java/dev/flagkit/sdk/FlagKitTest.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/internal/network/RemoteConfigApi.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/internal/network/FakeRemoteConfigApi.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/internal/network/FlagDto.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/internal/repository/OfflineFirstFlagRepository.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/internal/evaluation/FlagEvaluator.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/internal/runtime/FlagKitRuntime.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/model/RefreshState.kt`
+- `flagkit/src/test/java/bitfuse/flagkit/sdk/internal/repository/OfflineFirstFlagRepositoryTest.kt`
+- `flagkit/src/test/java/bitfuse/flagkit/sdk/internal/evaluation/FlagEvaluatorTest.kt`
+- `flagkit/src/androidTest/java/bitfuse/flagkit/sdk/FlagKitTest.kt`
 
 ## Important Classes Added
 

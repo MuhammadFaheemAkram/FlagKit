@@ -60,17 +60,17 @@ Public accessors are not hydrated from Room yet. Phase 3 will own that integrati
 
 ## Important Files Added
 
-- `flagkit/src/main/java/dev/flagkit/sdk/internal/database/FlagEntity.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/internal/database/FlagDao.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/internal/database/FlagDatabase.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/internal/cache/CachePolicy.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/internal/cache/FlagCache.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/internal/cache/RoomFlagCache.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/internal/repository/FlagRepository.kt`
-- `flagkit/schemas/dev.flagkit.sdk.internal.database.FlagDatabase/1.json`
-- `flagkit/src/test/java/dev/flagkit/sdk/CachePolicyTest.kt`
-- `flagkit/src/androidTest/java/dev/flagkit/sdk/internal/database/FlagDaoTest.kt`
-- `flagkit/src/androidTest/java/dev/flagkit/sdk/internal/cache/RoomFlagCacheTest.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/internal/database/FlagEntity.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/internal/database/FlagDao.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/internal/database/FlagDatabase.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/internal/cache/CachePolicy.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/internal/cache/FlagCache.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/internal/cache/RoomFlagCache.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/internal/repository/FlagRepository.kt`
+- `flagkit/schemas/bitfuse.flagkit.sdk.internal.database.FlagDatabase/1.json`
+- `flagkit/src/test/java/bitfuse/flagkit/sdk/CachePolicyTest.kt`
+- `flagkit/src/androidTest/java/bitfuse/flagkit/sdk/internal/database/FlagDaoTest.kt`
+- `flagkit/src/androidTest/java/bitfuse/flagkit/sdk/internal/cache/RoomFlagCacheTest.kt`
 
 ## Important Classes Added
 

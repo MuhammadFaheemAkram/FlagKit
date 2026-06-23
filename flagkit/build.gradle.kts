@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.flagkit.sdk"
+    namespace = "bitfuse.flagkit.sdk"
     compileSdk {
         version = release(36) {
             minorApiLevel = 1

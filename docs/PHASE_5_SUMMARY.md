@@ -72,16 +72,16 @@ Evaluation remains synchronous because it reads the latest in-memory snapshot. N
 
 ## Important Files Added
 
-- `flagkit/src/main/java/dev/flagkit/sdk/model/FlagKitStatistics.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/internal/monitor/NetworkMonitor.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/internal/monitor/FakeNetworkMonitor.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/internal/scheduler/AutoRefreshScheduler.kt`
-- `flagkit/src/main/java/dev/flagkit/sdk/internal/runtime/StatisticsTracker.kt`
-- `sample-app/src/main/java/dev/flagkit/sample/ui/DebugDashboard.kt`
-- `sample-app/src/androidTest/java/dev/flagkit/sample/ui/DebugDashboardTest.kt`
-- `flagkit/src/test/java/dev/flagkit/sdk/internal/monitor/FakeNetworkMonitorTest.kt`
-- `flagkit/src/test/java/dev/flagkit/sdk/internal/scheduler/AutoRefreshSchedulerTest.kt`
-- `flagkit/src/test/java/dev/flagkit/sdk/internal/runtime/StatisticsTrackerTest.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/model/FlagKitStatistics.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/internal/monitor/NetworkMonitor.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/internal/monitor/FakeNetworkMonitor.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/internal/scheduler/AutoRefreshScheduler.kt`
+- `flagkit/src/main/java/bitfuse/flagkit/sdk/internal/runtime/StatisticsTracker.kt`
+- `sample-app/src/main/java/bitfuse/flagkit/sample/ui/DebugDashboard.kt`
+- `sample-app/src/androidTest/java/bitfuse/flagkit/sample/ui/DebugDashboardTest.kt`
+- `flagkit/src/test/java/bitfuse/flagkit/sdk/internal/monitor/FakeNetworkMonitorTest.kt`
+- `flagkit/src/test/java/bitfuse/flagkit/sdk/internal/scheduler/AutoRefreshSchedulerTest.kt`
+- `flagkit/src/test/java/bitfuse/flagkit/sdk/internal/runtime/StatisticsTrackerTest.kt`
 
 ## Important Classes Added
 

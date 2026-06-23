@@ -42,9 +42,9 @@ Artifact publication coordinates will be added to the roadmap after the SDK reac
 Initialize once from the host application's `Application` or startup path:
 
 ```kotlin
-import dev.flagkit.sdk.FlagKit
-import dev.flagkit.sdk.api.FlagKitConfig
-import dev.flagkit.sdk.model.EvaluationContext
+import bitfuse.flagkit.sdk.FlagKit
+import bitfuse.flagkit.sdk.api.FlagKitConfig
+import bitfuse.flagkit.sdk.model.EvaluationContext
 
 FlagKit.initialize(
     context = applicationContext,
